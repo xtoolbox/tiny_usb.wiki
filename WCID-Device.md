@@ -79,7 +79,7 @@ const uint8_t TINYUSB_WCIDDescriptor [64] = {
 };
 ```
 
-4. 设备端响应request号为0x17，序号为5的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0005)。实际上在win10上系统并不会发送这个请求，会自动为设备创建一个GUID为WinUSB的接口。如果设备只有一个WCID接口，响应内容如下：
+4. 设备端响应request号为0x17，序号为5的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0005)。如果设备只有一个WCID接口，响应内容如下：
 ```c
  const uint8_t TINYUSB_WCIDProperties [142] = {
     0x8e, 0x00, 0x00, 0x00,                       /* dwLength */
@@ -155,6 +155,8 @@ const uint8_t TINYUSB_WCIDProperties [224] = {
 };
 ```
 
+### WIN10上的WCID设备问题
+在win10上系统并不会发送上述的第4个请求，系统会自动为设备创建一个GUID为WinUSB的设备。对于只有一个接口的设备来说，这没有什么问题，可以通过设备访问到接口。而对于有多个接口的设备，设备会挂上复合设备驱动，然后再为各个接口挂上WinUSB驱动。这个时候会因为没有获取设备的扩展描述符，不会为设备的各个接口创建对应的GUID，造成能够在设备管理器看到设备各接口，但是设备个接口不能被访问的情况。
 
 ## 参考文档
 

@@ -18,11 +18,142 @@ WCID是(Windows Compatible ID)的简称，具备WCID的USB设备在插入Windows
 ## 设备端
 
 1. 设备端为了支持WCID，需要将设备描述为支持USB2.0，即将设备描述符中的bcdUSBVersion字段设置为0x200。
-2. 设备端响应序号为0xee的字符描述符请求，字符内容为“MSFT100\x17”，其中\x17可以为其他值，稍后会用到，都以0x17为例。设备响应此请求通知系统这是一个支持WCID的设备，后续可以用0x17来获取更多信息。设备字符描述符完整内容为：0x12, 0x03, 0x4D, 0x00, 0x53, 0x00, 0x46, 0x00, 0x54, 0x00, 0x31, 0x00, 0x30, 0x00, 0x30, 0x00, 0x17, 0x00
-3. 设备端响应request号为0x17，序号为4的厂商请求，响应内容为
+2. 设备端响应序号为0xee的字符描述符请求，字符内容为“MSFT100\x17”，其中\x17可以为其他值，稍后会用到，都以0x17为例。设备响应此请求通知系统这是一个支持WCID的设备，后续可以用0x17来获取更多信息。设备字符描述符完整内容为：
+```c
+const uint8_t  WCID_StringDescriptor_MSOS [18]= {
+    0x12,                                         /* bLength */
+    USB_STRING_DESCRIPTOR_TYPE,                   /* bDescriptorType */
+    'M', 0x00,                                    /* wcChar0 */
+    'S', 0x00,                                    /* wcChar1 */
+    'F', 0x00,                                    /* wcChar2 */
+    'T', 0x00,                                    /* wcChar3 */
+    '1', 0x00,                                    /* wcChar4 */
+    '0', 0x00,                                    /* wcChar5 */
+    '0', 0x00,                                    /* wcChar6 */
+    0x17,                                         /* bVendorCode */
+    0x00,                                         /* bReserved */
+};
+```
+3. 设备端响应request号为0x17，序号为4的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0004)。如果设备只有一个WCID接口，响应内容如下：
+```c
+const uint8_t TINYUSB_WCIDDescriptor [40] = {
+    0x28, 0x00, 0x00, 0x00,                       /* dwLength */
+    0x00, 0x01,                                   /* bcdVersion */
+    0x04, 0x00,                                   /* wIndex */
+    0x01,                                         /* bCount */
+    0,0,0,0,0,0,0,                                /* Reserved */
+    /* WCID Function  */
+    0x00,                                         /* bFirstInterfaceNumber */
+    0x01,                                         /* bReserved */
+    /* CID */
+    'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+    /* sub CID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+    0,0,0,0,0,0,                                  /* Reserved */
+};
+```
+如果设备有两个WCID接口，响应内容如下：
+```c
+const uint8_t TINYUSB_WCIDDescriptor [64] = {
+    0x40, 0x00, 0x00, 0x00,                       /* dwLength */
+    0x00, 0x01,                                   /* bcdVersion */
+    0x04, 0x00,                                   /* wIndex */
+    0x02,                                         /* bCount */
+    0,0,0,0,0,0,0,                                /* Reserved */
+    /* WCID Function  */
+    0x00,                                         /* bFirstInterfaceNumber */
+    0x01,                                         /* bReserved */
+    /* CID */
+    'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+    /* sub CID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+    0,0,0,0,0,0,                                  /* Reserved */
+    /* WCID Function  */
+    0x01,                                         /* bFirstInterfaceNumber */
+    0x01,                                         /* bReserved */
+    /* CID */
+    'W', 'I', 'N', 'U', 'S', 'B', 0x00, 0x00, 
+    /* sub CID */
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+    0,0,0,0,0,0,                                  /* Reserved */
+};
+```
 
-4. 设备端响应request号为0x17，序号为5的厂商请求，响应内容为
-
+4. 设备端响应request号为0x17，序号为5的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0005)。实际上在win10上系统并不会发送这个请求，会自动为设备创建一个GUID为WinUSB的接口。如果设备只有一个WCID接口，响应内容如下：
+```c
+ const uint8_t TINYUSB_WCIDProperties [142] = {
+    0x8e, 0x00, 0x00, 0x00,                       /* dwLength */
+    0x00, 0x01,                                   /* bcdVersion */
+    0x05, 0x00,                                   /* wIndex */
+    0x01, 0x00,                                   /* wCount */
+    /*WCID property field */
+  /* DeviceInterfaceGUID = 
+       {1d2e834c-faea-0d8e-830a-4cba5a1ab804}  */
+    0x84, 0x00, 0x00, 0x00,                       /* dwSize */
+    0x01, 0x00, 0x00, 0x00,                       /* dwPropertyDataType */
+    0x28, 0x00,                                   /* wPropertyNameLength */
+    'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+    'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+    't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+    'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+    'U', 0x00, 'I', 0x00, 'D', 0x00, 0x00, 0x00, 
+    
+    0x4e, 0x00, 0x00, 0x00,                       /* dwPropertyDataLength */
+    '{', 0x00, '1', 0x00, 'd', 0x00, '2', 0x00, 
+    'e', 0x00, '8', 0x00, '3', 0x00, '4', 0x00, 
+    'c', 0x00, '-', 0x00, 'f', 0x00, 'a', 0x00, 
+    'e', 0x00, 'a', 0x00, '-', 0x00, '0', 0x00, 
+    'd', 0x00, '8', 0x00, 'e', 0x00, '-', 0x00, 
+    '8', 0x00, '3', 0x00, '0', 0x00, 'a', 0x00, 
+    '-', 0x00, '4', 0x00, 'c', 0x00, 'b', 0x00, 
+    'a', 0x00, '5', 0x00, 'a', 0x00, '1', 0x00, 
+    'a', 0x00, 'b', 0x00, '8', 0x00, '0', 0x00, 
+    '4', 0x00, '}', 0x00, 0x00, 0x00, 
+};
+```
+如果设备有两个个WCID接口，响应内容下：
+```c
+const uint8_t TINYUSB_WCIDProperties [224] = {
+    0xe0, 0x00, 0x00, 0x00,                       /* dwLength */
+    0x00, 0x01,                                   /* bcdVersion */
+    0x05, 0x00,                                   /* wIndex */
+    0x01, 0x00,                                   /* wCount */
+    /*WCID property field */
+  /* DeviceInterfaceGUIDs = 
+       {c1ec0d12-f598-5584-0328-c4600b285cda}
+       {de262ae2-44a6-6ed4-a3b4-1d3a511a9986}  */
+    0xd6, 0x00, 0x00, 0x00,                       /* dwSize */
+    0x07, 0x00, 0x00, 0x00,                       /* dwPropertyDataType */
+    0x2a, 0x00,                                   /* wPropertyNameLength */
+    'D', 0x00, 'e', 0x00, 'v', 0x00, 'i', 0x00, 
+    'c', 0x00, 'e', 0x00, 'I', 0x00, 'n', 0x00, 
+    't', 0x00, 'e', 0x00, 'r', 0x00, 'f', 0x00, 
+    'a', 0x00, 'c', 0x00, 'e', 0x00, 'G', 0x00, 
+    'U', 0x00, 'I', 0x00, 'D', 0x00, 's', 0x00, 
+    0x00, 0x00, 
+    0x9e, 0x00, 0x00, 0x00,                       /* dwPropertyDataLength */
+    '{', 0x00, 'c', 0x00, '1', 0x00, 'e', 0x00, 
+    'c', 0x00, '0', 0x00, 'd', 0x00, '1', 0x00, 
+    '2', 0x00, '-', 0x00, 'f', 0x00, '5', 0x00, 
+    '9', 0x00, '8', 0x00, '-', 0x00, '5', 0x00, 
+    '5', 0x00, '8', 0x00, '4', 0x00, '-', 0x00, 
+    '0', 0x00, '3', 0x00, '2', 0x00, '8', 0x00, 
+    '-', 0x00, 'c', 0x00, '4', 0x00, '6', 0x00, 
+    '0', 0x00, '0', 0x00, 'b', 0x00, '2', 0x00, 
+    '8', 0x00, '5', 0x00, 'c', 0x00, 'd', 0x00, 
+    'a', 0x00, '}', 0x00, 0x00, 0x00, '{', 0x00, 
+    'd', 0x00, 'e', 0x00, '2', 0x00, '6', 0x00, 
+    '2', 0x00, 'a', 0x00, 'e', 0x00, '2', 0x00, 
+    '-', 0x00, '4', 0x00, '4', 0x00, 'a', 0x00, 
+    '6', 0x00, '-', 0x00, '6', 0x00, 'e', 0x00, 
+    'd', 0x00, '4', 0x00, '-', 0x00, 'a', 0x00, 
+    '3', 0x00, 'b', 0x00, '4', 0x00, '-', 0x00, 
+    '1', 0x00, 'd', 0x00, '3', 0x00, 'a', 0x00, 
+    '5', 0x00, '1', 0x00, '1', 0x00, 'a', 0x00, 
+    '9', 0x00, '9', 0x00, '8', 0x00, '6', 0x00, 
+    '}', 0x00, 0x00, 0x00, 0x00, 0x00, 
+};
+```
 
 
 ## 参考文档

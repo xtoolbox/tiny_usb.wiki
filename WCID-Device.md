@@ -165,3 +165,5 @@ const uint8_t TINYUSB_WCIDProperties [224] = {
 * [How does USB stack enumerate a device?](https://blogs.msdn.microsoft.com/usbcoreblog/2009/10/30/how-does-usb-stack-enumerate-a-device)
 
 * [Windows WinUSB](https://docs.microsoft.com/en-us/windows-hardware/drivers/usbcon/winusb)
+
+* [Windows Universal Serial Bus (USB)](https://docs.microsoft.com/en-us/windows-hardware/drivers/usbcon)

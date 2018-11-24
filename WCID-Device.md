@@ -14,10 +14,32 @@ WCID是(Windows Compatible ID)的简称，具备WCID的USB设备在插入Windows
 ## 驱动端
 
 以WinUSB设备为例而言，其inf文件中包含了名为MS_COMP_WINUSB的设备ID，插入的USB设备如果也被识别为MS_COMP_WINUSB则会为其安装WinUSB驱动。
+```ini
+[Generic.Section.NTamd64]
+%USB\MS_COMP_WINUSB.DeviceDesc%=WINUSB,USB\MS_COMP_WINUSB
+```
 
 ## 设备端
 
-1. 设备端为了支持WCID，需要将设备描述为支持USB2.0，即将设备描述符中的bcdUSBVersion字段设置为0x200。
+1. 设备端为了支持WCID，需要将设备描述为支持USB2.0，即将设备描述符中的bcdUSBVersion字段设置为0x200，设备描述符完整内容：
+```c
+__ALIGN(2)  const uint8_t TINYUSB_DeviceDescriptor [18] = {
+    0x12,                                         /* bLength */
+    USB_DEVICE_DESCRIPTOR_TYPE,                   /* bDescriptorType */
+    0x00, 0x02,                                   /* bcdUSB */
+    0x00,                                         /* bDeviceClass */
+    0x00,                                         /* bDeviceSubClass */
+    0x00,                                         /* bDeviceProtocol */
+    0x08,                                         /* bMaxPacketSize */
+    LOBYTE(TINYUSB_VID), HIBYTE(TINYUSB_VID),     /* idVendor */
+    LOBYTE(TINYUSB_PID), HIBYTE(TINYUSB_PID),     /* idProduct */
+    0x00, 0x01,                                   /* bcdDevice */
+    0x01,                                         /* iManufacture */
+    0x02,                                         /* iProduct */
+    0x03,                                         /* iSerial */
+    0x01,                                         /* bNumConfigurations */
+};
+```
 2. 设备端响应序号为0xee的字符描述符请求，字符内容为“MSFT100\x17”，其中\x17可以为其他值，稍后会用到，都以0x17为例。设备响应此请求通知系统这是一个支持WCID的设备，后续可以用0x17来获取更多信息。设备字符描述符完整内容为：
 ```c
 const uint8_t  WCID_StringDescriptor_MSOS [18]= {
@@ -34,7 +56,14 @@ const uint8_t  WCID_StringDescriptor_MSOS [18]= {
     0x00,                                         /* bReserved */
 };
 ```
-3. 设备端响应request号为0x17，序号为4的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0004)。如果设备只有一个WCID接口，响应内容如下：
+3. 设备端响应request号为0x17，序号为4的厂商请求，请求内容：
+
+| Format | bmRequestType | bRequest  | wValue | wIndex | wLength  |        data       |
+|--------|---------------|-----------|--------|--------|----------|:-----------------:|
+| Binary | 11000000b     | 00010111b | 0b     | 0100b  |  length  |  descriptor data  |
+| Hex    | 0xc0          |    0x17   | 0x00   | 0x04   |  length  |  descriptor data  |
+
+如果设备只有一个WCID接口，响应内容如下：
 ```c
 const uint8_t TINYUSB_WCIDDescriptor [40] = {
     0x28, 0x00, 0x00, 0x00,                       /* dwLength */
@@ -79,7 +108,14 @@ const uint8_t TINYUSB_WCIDDescriptor [64] = {
 };
 ```
 
-4. 设备端响应request号为0x17，序号为5的厂商请求(bmRequestType = 0xC0, bRequest = 0x17，wIndex = 0x0005)。如果设备只有一个WCID接口，响应内容如下：
+4. 设备端响应request号为0x17，序号为5的厂商请求，请求内容：
+
+| Format | bmRequestType | bRequest  | wValue | wIndex | wLength  |        data       |
+|--------|---------------|-----------|--------|--------|----------|:-----------------:|
+| Binary | 11000000b     | 00010111b | 0b     | 0101b  |  length  |  descriptor data  |
+| Hex    | 0xc0          |    0x17   | 0x00   | 0x05   |  length  |  descriptor data  |
+
+如果设备只有一个WCID接口，响应内容如下：
 ```c
  const uint8_t TINYUSB_WCIDProperties [142] = {
     0x8e, 0x00, 0x00, 0x00,                       /* dwLength */
@@ -156,7 +192,7 @@ const uint8_t TINYUSB_WCIDProperties [224] = {
 ```
 
 ### WIN10上的WCID设备问题
-在win10上系统并不会发送上述的第4个请求，系统会自动为设备创建一个GUID为WinUSB的设备。对于只有一个接口的设备来说，这没有什么问题，可以通过设备访问到接口。而对于有多个接口的设备，设备会挂上复合设备驱动，然后再为各个接口挂上WinUSB驱动。这个时候会因为没有获取设备的扩展描述符，不会为设备的各个接口创建对应的GUID，造成能够在设备管理器看到设备各接口，但是设备个接口不能被访问的情况。
+在win10上系统并不会发送序号为5的请求，系统会自动为设备创建一个GUID为WinUSB的设备。对于只有一个接口的设备来说，这没有什么问题，可以通过设备访问到接口。而对于有多个接口的设备，设备会挂上复合设备驱动，然后再为各个接口挂上WinUSB驱动。这个时候会因为没有获取设备的扩展描述符，不会为设备的各个接口创建对应的GUID，造成能够在设备管理器看到设备各接口，但是设备个接口不能被访问的情况。
 
 ## 参考文档
 

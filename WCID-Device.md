@@ -1,3 +1,13 @@
+# 目录 Table Of Contents
+
+- [什么是WCID免驱动设备?](#什么是wcid免驱动设备)
+- [由繁至简的驱动开发](#由繁至简的驱动开发)
+- [WCID设备驱动识别与安装](#wcid设备驱动识别与安装)
+    - [驱动端](#驱动端)
+    - [设备端](#设备端)
+    - [WIN10上的WCID设备问题](#win10上的wcid设备问题)
+- [参考文档](#参考文档)
+
 # 什么是WCID免驱动设备?
 WCID是(Windows Compatible ID)的简称，具备WCID的USB设备在插入Windows电脑上时，Windows会自动为其安装驱动程序。就像键盘、鼠标、U盘这类的设备一样，插上之后就能使用，不需要手动安装驱动程序。CDC串口类设备在Windows上有通用的usbser驱动程序，但是这类设备还需要一个inf文件将设备的VID和PID和驱动对应起来。而具备WCID的设备，不需要编写inf文件就能够在Windows上正确安装并使用。
 
@@ -191,10 +201,10 @@ const uint8_t TINYUSB_WCIDProperties [224] = {
 };
 ```
 
-### WIN10上的WCID设备问题
+## WIN10上的WCID设备问题
 在win10上系统并不会发送序号为5的请求，系统会自动为设备创建一个GUID为WinUSB的设备。对于只有一个接口的设备来说，这没有什么问题，可以通过设备访问到接口。而对于有多个接口的设备，设备会挂上复合设备驱动，然后再为各个接口挂上WinUSB驱动。这个时候会因为没有获取设备的扩展描述符，不会为设备的各个接口创建对应的GUID，造成能够在设备管理器看到设备各接口，但是设备个接口不能被访问的情况。
 
-## 参考文档
+# 参考文档
 
 * [libwdi WCID Devices](https://github.com/pbatard/libwdi/wiki/WCID-Devices)
 
